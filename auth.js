@@ -4,6 +4,7 @@ import {
     signInWithEmailAndPassword,
     fetchSignInMethodsForEmail 
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { resetPassword } from './firebase-config.js';
 
 (function() {
     emailjs.init("2NFmKB2jDyx70OTFq"); 
@@ -17,6 +18,10 @@ const confirmSection = document.getElementById('confirm-section');
 const signUpBtn = document.getElementById('signUpBtn');
 const signInBtn = document.getElementById('signInBtn');
 const verifyBtn = document.getElementById('verifyBtn');
+
+const emailInput = document.getElementById('email');
+const passInput = document.getElementById('password');
+const forgotLink = document.getElementById('forgot-link');
 
 function showError(msg) {
     errorBlock.innerText = msg;
@@ -39,11 +44,71 @@ async function sendMail(email) {
 function hideAuthButtons() {
     signUpBtn.style.setProperty('display', 'none', 'important');
     signInBtn.style.setProperty('display', 'none', 'important');
+    if(forgotLink) forgotLink.style.display = 'none';
+}
+
+function showAuthUI() {
+    passInput.style.display = 'block';
+    signUpBtn.style.display = 'block';
+    signInBtn.style.display = 'block';
+    if(forgotLink) forgotLink.style.display = 'block';
+    
+    document.getElementById('reset-action-btn')?.remove();
+    document.getElementById('cancel-reset-btn')?.remove();
+    hideError();
+}
+
+if (forgotLink) {
+    forgotLink.onclick = (e) => {
+        e.preventDefault();
+        hideError();
+
+        passInput.style.display = 'none';
+        signUpBtn.style.display = 'none';
+        signInBtn.style.display = 'none';
+        forgotLink.style.display = 'none';
+
+        if (!document.getElementById('reset-action-btn')) {
+            const resetBtn = document.createElement('button');
+            resetBtn.id = 'reset-action-btn';
+            resetBtn.className = 'action-btn';
+            resetBtn.innerText = 'Сбросить пароль';
+            
+            resetBtn.onclick = async () => {
+                const email = emailInput.value.trim();
+                if (!email) return showError("Введите email!");
+                
+                try {
+                    resetBtn.disabled = true;
+                    resetBtn.innerText = "Отправка...";
+                    
+                    await resetPassword(); 
+                    
+                    showAuthUI(); 
+                } catch (e) {
+                    showError("Ошибка: " + e.message);
+                } finally {
+                    resetBtn.disabled = false;
+                    resetBtn.innerText = "Сбросить пароль";
+                }
+            };
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.id = 'cancel-reset-btn';
+            cancelBtn.className = 'clear-btn';
+            cancelBtn.innerText = 'Отмена';
+            cancelBtn.style.marginTop = '10px';
+            cancelBtn.onclick = showAuthUI;
+
+            forgotLink.parentNode.insertBefore(resetBtn, errorBlock);
+            forgotLink.parentNode.insertBefore(cancelBtn, errorBlock);
+        }
+    };
 }
 
 signUpBtn.onclick = async () => {
-    const email = document.getElementById('email').value.trim();
-    const pass = document.getElementById('password').value;
+    const email = emailInput.value.trim();
+    const pass = passInput.value;
     hideError();
 
     if (!email || pass.length < 6) return showError("Email и пароль (мин. 6 симв.)");
@@ -53,7 +118,6 @@ signUpBtn.onclick = async () => {
 
     try {
         const methods = await fetchSignInMethodsForEmail(auth, email);
-        
         if (methods.length > 0) {
             showError("Эта почта уже занята!");
             signUpBtn.disabled = false;
@@ -63,10 +127,8 @@ signUpBtn.onclick = async () => {
 
         await sendMail(email);
         currentMode = 'signup';
-        
         hideAuthButtons();
         confirmSection.classList.add('active');
-        
     } catch (e) {
         showError("Ошибка: " + e.message);
         signUpBtn.disabled = false;
@@ -75,8 +137,8 @@ signUpBtn.onclick = async () => {
 };
 
 signInBtn.onclick = async () => {
-    const email = document.getElementById('email').value.trim();
-    const pass = document.getElementById('password').value;
+    const email = emailInput.value.trim();
+    const pass = passInput.value;
     hideError();
 
     if (!email || !pass) return showError("Введите данные");
@@ -88,7 +150,6 @@ signInBtn.onclick = async () => {
         await signInWithEmailAndPassword(auth, email, pass);
         await sendMail(email);
         currentMode = 'login';
-        
         hideAuthButtons();
         confirmSection.classList.add('active');
     } catch (e) {
@@ -100,8 +161,8 @@ signInBtn.onclick = async () => {
 
 verifyBtn.onclick = async () => {
     const userCode = document.getElementById('confirm-code-input').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const pass = document.getElementById('password').value;
+    const email = emailInput.value.trim();
+    const pass = passInput.value;
 
     if (userCode != generatedCode) return showError("Неверный код!");
 
@@ -112,6 +173,7 @@ verifyBtn.onclick = async () => {
         if (currentMode === 'signup') {
             await createUserWithEmailAndPassword(auth, email, pass);
         }
+        sessionStorage.setItem('isVerified', 'true'); 
         window.location.href = 'profile.html';
     } catch (e) {
         showError("Ошибка: " + e.message);

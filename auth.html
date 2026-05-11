@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="style.css">
     <title>Вход - SoftWareStore</title>
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap" rel="stylesheet">
 </head>
 <body>
     <header>
@@ -35,17 +36,19 @@
             <div class="support-form">
                 <input type="email" id="email" placeholder="Email">
                 <input type="password" id="password" placeholder="Пароль">
+
+                <a href="#" id="forgot-link" class="forgot-link-wrapper">Забыли пароль?</a>
+
+                <p id="auth-error" class="error-message"></p><button class="action-btn" id="signUpBtn">Регистрация</button>
+                <button class="clear-btn" id="signInBtn">Войти</button>
+
+                <button class="action-btn hidden" id="resetPassBtn" style="display: none;">Сбросить пароль</button>
+                <button class="clear-btn hidden" id="cancelResetBtn" style="display: none;">Отмена</button>
                 
-                <p id="auth-error" class="error-message"></p>
-
-                <button class="action-btn" id="signUpBtn">Регистрация</button>
-
                 <div id="confirm-section" class="hidden">
                     <input type="text" id="confirm-code-input" placeholder="Код из письма">
                     <button class="action-btn" id="verifyBtn">Подтвердить</button>
                 </div>
-
-                <button class="clear-btn" id="signInBtn">Войти</button>
             </div>
         </div>
     </div>

@@ -1,6 +1,7 @@
 import { auth, db } from './firebase-config.js';
 import { collection, getDocs, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 const keysGrid = document.getElementById('keys-list');
 
@@ -55,8 +56,6 @@ window.deleteKey = async (keyId, btn) => {
 onAuthStateChanged(auth, (user) => {
     if (user) {
         loadUserKeys(user);
-    } else {
-        window.location.href = 'auth.html';
     }
 });
 
@@ -69,3 +68,9 @@ if (menu && navList) {
         document.body.style.overflow = navList.classList.contains('active') ? 'hidden' : 'auto';
     };
 }
+
+document.getElementById('logout-btn-profile')?.addEventListener('click', () => {
+    signOut(auth).then(() => {
+        window.location.href = 'auth.html';
+    });
+});

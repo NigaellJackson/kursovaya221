@@ -23,7 +23,6 @@ window.clearCart = function() {
 
 window.submitSupport = function(event) {
     event.preventDefault();
-
     const form = event.target;
     const name = form.querySelector('input[type="text"]').value;
     const email = form.querySelector('input[type="email"]').value;
@@ -40,7 +39,7 @@ window.submitSupport = function(event) {
         showToast("Запрос отправлен на почту!");
     }).catch((err) => {
         console.error("EmailJS Error:", err);
-        showToast("Ошибка отправки на почту");
+        showToast("Ошибка отправки");
     });
 
     const messageHTML = `
@@ -57,7 +56,6 @@ window.submitSupport = function(event) {
         inbox.classList.remove('auth-hidden');
         messagesList.insertAdjacentHTML('afterbegin', messageHTML);
     }
-
     form.reset();
 };
 
@@ -140,8 +138,10 @@ window.togglePayFields = (method) => {
 
 window.processPayment = async () => {
     const user = auth.currentUser;
-    if (!user) {
-        alert("Пожалуйста, войдите в аккаунт!");
+    const isVerified = sessionStorage.getItem('isVerified') === 'true';
+
+    if (!user || !isVerified) {
+        alert("Пожалуйста, войдите в аккаунт и подтвердите вход!");
         window.location.href = 'auth.html';
         return;
     }
@@ -157,14 +157,12 @@ window.processPayment = async () => {
 
         if (!numberInput.value || numberInput.value.length < 19 || dateInput.value.length < 5 || cvcInput.value.length < 3) {
             if (err) {
-                err.innerText = "Заполните все данные карты корректно!";
+                err.innerText = "Заполните все данные карты!";
                 err.classList.add('active');
             }
             return;
         }
     }
-
-    if (err) err.classList.remove('active');
 
     try {
         const paymentPromises = cart.map(item => {
@@ -176,7 +174,6 @@ window.processPayment = async () => {
         });
 
         await Promise.all(paymentPromises);
-
         window.closePaymentModal();
         showToast("Оплата прошла успешно!");
 
@@ -185,10 +182,9 @@ window.processPayment = async () => {
             localStorage.setItem('softCart', JSON.stringify(cart));
             window.location.href = 'profile.html';
         }, 500); 
-
     } catch (e) {
         console.error("Ошибка оплаты:", e);
-        alert("Ошибка при сохранении данных.");
+        alert("Ошибка доступа к базе данных.");
     }
 };
 
@@ -202,7 +198,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const menu = document.getElementById('mobile-menu');
     const navList = document.getElementById('nav-list');
-
     if (menu && navList) {
         menu.onclick = () => {
             menu.classList.toggle('active');
@@ -213,25 +208,31 @@ window.addEventListener('DOMContentLoaded', () => {
 
     onAuthStateChanged(auth, (user) => {
         const authLink = document.getElementById('nav-auth');
+        const isVerified = sessionStorage.getItem('isVerified') === 'true';
+        const path = window.location.pathname;
+        const isAuthPage = path.includes('auth.html') || path === '/' || path.endsWith('kursovaya/');
+        const isProfilePage = path.includes('profile.html');
+
         if (authLink) {
-            if (user) {
+            if (user && isVerified) {
+                authLink.textContent = 'Профиль';
+                authLink.href = 'profile.html';
+                
                 const displayEmail = document.getElementById('user-email-display');
                 const displayInitials = document.getElementById('user-initials');
                 if (displayEmail) displayEmail.textContent = user.email;
                 if (displayInitials) displayInitials.textContent = user.email.charAt(0).toUpperCase();
 
-                authLink.textContent = 'Профиль';
-                authLink.href = 'profile.html';
-                
                 if (!document.getElementById('logout-btn')) {
                     const logoutBtn = document.createElement('a');
                     logoutBtn.id = 'logout-btn';
                     logoutBtn.href = '#';
                     logoutBtn.textContent = 'Выйти';
-                    logoutBtn.style.cssText = 'color: white; cursor: pointer; font-weight: 1000;';
+                    logoutBtn.style.cssText = 'color: white; cursor: pointer; font-weight: 1000; margin-left: 15px;';
                     
                     logoutBtn.onclick = async (e) => {
                         e.preventDefault();
+                        sessionStorage.removeItem('isVerified');
                         await signOut(auth);
                         window.location.href = 'auth.html';
                     };
@@ -242,6 +243,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 authLink.href = 'auth.html';
                 const logoutBtn = document.getElementById('logout-btn');
                 if (logoutBtn) logoutBtn.remove();
+
+                if (isProfilePage && !isVerified) {
+                    window.location.href = 'auth.html';
+                }
             }
         }
     });
