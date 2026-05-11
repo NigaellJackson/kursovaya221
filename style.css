@@ -589,7 +589,7 @@ header .cart-btn {
 
 .modal-overlay.active { 
     display: flex; 
-    animation: simpleScale 0.3s forwards;
+    animation: simpleScale 0.2s forwards;
 }
 
 .modal-content {
