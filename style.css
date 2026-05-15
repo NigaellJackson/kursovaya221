@@ -676,8 +676,7 @@ header .cart-btn {
 }
 
 .error-message {
-    color: #ffffff;
-    background: #ff0000;
+    color: red;
     padding: 5px;
     font-size: 13px;
     display: none;
